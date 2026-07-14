@@ -13,7 +13,9 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -a -o talos-state-metrics ./cmd/talos-state-metrics
 
 # Final image
-FROM scratch
+FROM alpine:3.22@sha256:4bcff63911fcb4448bd4fdacec207030997caf25e9bea4045fa6c8c44de311d1
+
+RUN apk add --no-cache nftables
 
 COPY --from=builder /app/talos-state-metrics /talos-state-metrics
 

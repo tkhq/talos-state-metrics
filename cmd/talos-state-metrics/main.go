@@ -15,6 +15,7 @@ import (
 	taloseventsource "github.com/tkhq/talos-state-metrics/internal/eventsource/talos"
 	"github.com/tkhq/talos-state-metrics/internal/health"
 	"github.com/tkhq/talos-state-metrics/internal/metrics"
+	"github.com/tkhq/talos-state-metrics/internal/networkwatcher"
 	"github.com/tkhq/talos-state-metrics/internal/state"
 	"github.com/tkhq/talos-state-metrics/internal/watch"
 	"golang.org/x/sync/errgroup"
@@ -83,6 +84,36 @@ func run(parentCtx context.Context, cfg config.Config, logger *slog.Logger, snap
 		return fmt.Errorf("watch manager exited unexpectedly")
 	})
 
+	if cfg.NetworkCollectionEnabled {
+		probeTargets, err := networkwatcher.ParseProbeTargets(cfg.NetworkProbeTargets, cfg.NetworkProbeTimeout)
+		if err != nil {
+			return fmt.Errorf("parse network probe targets: %w", err)
+		}
+
+		networkWatcher := &networkwatcher.Watcher{
+			Logger:                  logger,
+			NFTCommand:              cfg.NetworkNFTCommand,
+			NFTRulesetInterval:      cfg.NetworkNFTRulesetInterval,
+			NFTCommandTimeout:       cfg.NetworkNFTCommandTimeout,
+			NetlinkReceiveDeadline:  cfg.NetworkNetlinkReceiveDeadline,
+			ProbeInterval:           cfg.NetworkProbeInterval,
+			FailureSnapshotInterval: cfg.NetworkFailureSnapshotInterval,
+			ProbeTargets:            probeTargets,
+			MinBackoff:              cfg.MinBackoff,
+			MaxBackoff:              cfg.MaxBackoff,
+		}
+		group.Go(func() error {
+			if err := networkWatcher.Run(ctx); err != nil {
+				return fmt.Errorf("network watcher failed: %w", err)
+			}
+			if ctx.Err() != nil {
+				return nil
+			}
+
+			return fmt.Errorf("network watcher exited unexpectedly")
+		})
+	}
+
 	group.Go(func() error {
 		// When any critical goroutine fails or the process receives a shutdown signal,
 		// stop accepting new HTTP work and give in-flight requests a bounded drain window.
@@ -96,7 +127,7 @@ func run(parentCtx context.Context, cfg config.Config, logger *slog.Logger, snap
 		return nil
 	})
 
-	logger.Info("starting talos-state-metrics", "addr", cfg.ListenAddr, "talos_endpoint", cfg.TalosEndpoint)
+	logger.Info("starting talos-state-metrics", "addr", cfg.ListenAddr, "talos_endpoint", cfg.TalosEndpoint, "network_collection_enabled", cfg.NetworkCollectionEnabled)
 	group.Go(func() error {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			return fmt.Errorf("http server failed: %w", err)
