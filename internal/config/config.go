@@ -14,7 +14,8 @@ type Config struct {
 	ShutdownTimeout                time.Duration
 	MinBackoff                     time.Duration
 	MaxBackoff                     time.Duration
-	NetworkCollectionEnabled       bool
+	NetworkNetlinkEnabled          bool
+	NetworkNFTEnabled              bool
 	NetworkNFTRulesetInterval      time.Duration
 	NetworkNFTCommand              string
 	NetworkNFTCommandTimeout       time.Duration
@@ -34,7 +35,8 @@ func FromEnv() Config {
 		ShutdownTimeout:                durationEnv("SHUTDOWN_TIMEOUT_SECONDS", 30*time.Second),
 		MinBackoff:                     durationEnv("WATCH_MIN_BACKOFF_SECONDS", time.Second),
 		MaxBackoff:                     durationEnv("WATCH_MAX_BACKOFF_SECONDS", 30*time.Second),
-		NetworkCollectionEnabled:       boolEnv("NETWORK_COLLECTION_ENABLED", false),
+		NetworkNetlinkEnabled:          boolEnv("NETWORK_NETLINK_ENABLED", false),
+		NetworkNFTEnabled:              boolEnv("NETWORK_NFT_ENABLED", false),
 		NetworkNFTRulesetInterval:      durationEnv("NETWORK_NFT_RULESET_INTERVAL_SECONDS", time.Minute),
 		NetworkNFTCommand:              env("NETWORK_NFT_COMMAND", "nft"),
 		NetworkNFTCommandTimeout:       durationEnv("NETWORK_NFT_COMMAND_TIMEOUT_SECONDS", 10*time.Second),

@@ -84,13 +84,19 @@ func run(parentCtx context.Context, cfg config.Config, logger *slog.Logger, snap
 		return fmt.Errorf("watch manager exited unexpectedly")
 	})
 
-	if cfg.NetworkCollectionEnabled {
-		probeTargets, err := networkwatcher.ParseProbeTargets(cfg.NetworkProbeTargets, cfg.NetworkProbeTimeout)
-		if err != nil {
-			return fmt.Errorf("parse network probe targets: %w", err)
+	if cfg.NetworkNetlinkEnabled || cfg.NetworkNFTEnabled {
+		var probeTargets []networkwatcher.ProbeTarget
+		if cfg.NetworkNFTEnabled {
+			var err error
+			probeTargets, err = networkwatcher.ParseProbeTargets(cfg.NetworkProbeTargets, cfg.NetworkProbeTimeout)
+			if err != nil {
+				return fmt.Errorf("parse network probe targets: %w", err)
+			}
 		}
 
 		networkWatcher := &networkwatcher.Watcher{
+			RouteNetlinkEnabled:     cfg.NetworkNetlinkEnabled,
+			NFTRulesetEnabled:       cfg.NetworkNFTEnabled,
 			Logger:                  logger,
 			NFTCommand:              cfg.NetworkNFTCommand,
 			NFTRulesetInterval:      cfg.NetworkNFTRulesetInterval,
@@ -127,7 +133,7 @@ func run(parentCtx context.Context, cfg config.Config, logger *slog.Logger, snap
 		return nil
 	})
 
-	logger.Info("starting talos-state-metrics", "addr", cfg.ListenAddr, "talos_endpoint", cfg.TalosEndpoint, "network_collection_enabled", cfg.NetworkCollectionEnabled)
+	logger.Info("starting talos-state-metrics", "addr", cfg.ListenAddr, "talos_endpoint", cfg.TalosEndpoint, "network_netlink_enabled", cfg.NetworkNetlinkEnabled, "network_nft_enabled", cfg.NetworkNFTEnabled)
 	group.Go(func() error {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			return fmt.Errorf("http server failed: %w", err)

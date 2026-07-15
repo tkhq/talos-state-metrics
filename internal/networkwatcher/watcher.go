@@ -22,6 +22,8 @@ const (
 )
 
 type Watcher struct {
+	RouteNetlinkEnabled     bool
+	NFTRulesetEnabled       bool
 	Logger                  *slog.Logger
 	NFTCommand              string
 	NFTRulesetInterval      time.Duration
@@ -36,19 +38,24 @@ type Watcher struct {
 
 func (w *Watcher) Run(ctx context.Context) error {
 	group, ctx := errgroup.WithContext(ctx)
-	nftMonitor := newNFTRulesetMonitor(w.nftCommand(), w.nftCommandTimeout())
+	var nftMonitor *nftRulesetMonitor
 
-	group.Go(func() error {
-		w.runRouteNetlink(ctx)
-		return nil
-	})
+	if w.RouteNetlinkEnabled {
+		group.Go(func() error {
+			w.runRouteNetlink(ctx)
+			return nil
+		})
+	}
 
-	group.Go(func() error {
-		w.runNFTRuleset(ctx, nftMonitor)
-		return nil
-	})
+	if w.NFTRulesetEnabled {
+		nftMonitor = newNFTRulesetMonitor(w.nftCommand(), w.nftCommandTimeout())
+		group.Go(func() error {
+			w.runNFTRuleset(ctx, nftMonitor)
+			return nil
+		})
+	}
 
-	if len(w.ProbeTargets) > 0 {
+	if w.NFTRulesetEnabled && len(w.ProbeTargets) > 0 {
 		group.Go(func() error {
 			w.runProbes(ctx, nftMonitor)
 			return nil

@@ -5,13 +5,16 @@ import (
 	"time"
 )
 
-func TestFromEnvDefaultsNetworkCollectionDisabled(t *testing.T) {
+func TestFromEnvDefaultsNetworkCollectorsDisabled(t *testing.T) {
 	clearNetworkEnv(t)
 
 	cfg := FromEnv()
 
-	if cfg.NetworkCollectionEnabled {
-		t.Fatalf("network collection should be disabled by default")
+	if cfg.NetworkNetlinkEnabled {
+		t.Fatalf("network netlink collection should be disabled by default")
+	}
+	if cfg.NetworkNFTEnabled {
+		t.Fatalf("network nft collection should be disabled by default")
 	}
 	if cfg.NetworkNFTRulesetInterval != time.Minute {
 		t.Fatalf("expected default nft ruleset interval to be 1m, got %s", cfg.NetworkNFTRulesetInterval)
@@ -40,7 +43,8 @@ func TestFromEnvDefaultsNetworkCollectionDisabled(t *testing.T) {
 }
 
 func TestFromEnvNetworkCollection(t *testing.T) {
-	t.Setenv("NETWORK_COLLECTION_ENABLED", "true")
+	t.Setenv("NETWORK_NETLINK_ENABLED", "true")
+	t.Setenv("NETWORK_NFT_ENABLED", "true")
 	t.Setenv("NETWORK_NFT_RULESET_INTERVAL_SECONDS", "7")
 	t.Setenv("NETWORK_NFT_COMMAND", "/host/usr/sbin/nft")
 	t.Setenv("NETWORK_NFT_COMMAND_TIMEOUT_SECONDS", "3")
@@ -52,8 +56,11 @@ func TestFromEnvNetworkCollection(t *testing.T) {
 
 	cfg := FromEnv()
 
-	if !cfg.NetworkCollectionEnabled {
-		t.Fatalf("network collection should be enabled")
+	if !cfg.NetworkNetlinkEnabled {
+		t.Fatalf("network netlink collection should be enabled")
+	}
+	if !cfg.NetworkNFTEnabled {
+		t.Fatalf("network nft collection should be enabled")
 	}
 	if cfg.NetworkNFTRulesetInterval != 7*time.Second {
 		t.Fatalf("expected nft ruleset interval from env, got %s", cfg.NetworkNFTRulesetInterval)
@@ -84,7 +91,8 @@ func TestFromEnvNetworkCollection(t *testing.T) {
 func clearNetworkEnv(t *testing.T) {
 	t.Helper()
 
-	t.Setenv("NETWORK_COLLECTION_ENABLED", "")
+	t.Setenv("NETWORK_NETLINK_ENABLED", "")
+	t.Setenv("NETWORK_NFT_ENABLED", "")
 	t.Setenv("NETWORK_NFT_RULESET_INTERVAL_SECONDS", "")
 	t.Setenv("NETWORK_NFT_COMMAND", "")
 	t.Setenv("NETWORK_NFT_COMMAND_TIMEOUT_SECONDS", "")

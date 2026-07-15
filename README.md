@@ -36,17 +36,20 @@ Useful environment variables:
 - `FULL_SYNC_INTERVAL_SECONDS`: full peer resync interval, default `900`.
 - `WATCH_MIN_BACKOFF_SECONDS`: reconnect backoff floor, default `1`.
 - `WATCH_MAX_BACKOFF_SECONDS`: reconnect backoff ceiling, default `30`.
-- `NETWORK_COLLECTION_ENABLED`: enable host-network diagnostic collection, default `false`.
-- `NETWORK_NFT_RULESET_INTERVAL_SECONDS`: nft ruleset polling interval when network collection is enabled, default `60`.
+- `NETWORK_NETLINK_ENABLED`: enable route-netlink diagnostic collection, default `false`.
+- `NETWORK_NFT_ENABLED`: enable nft ruleset diagnostic collection, default `false`.
+- `NETWORK_NFT_RULESET_INTERVAL_SECONDS`: nft ruleset polling interval when nft collection is enabled, default `60`.
 - `NETWORK_NFT_COMMAND`: command path used to list nft rulesets, default `nft`.
 - `NETWORK_NFT_COMMAND_TIMEOUT_SECONDS`: nft command timeout, default `10`.
-- `NETWORK_NETLINK_RECEIVE_DEADLINE_SECONDS`: route-netlink receive deadline used to check shutdown, default `1`.
-- `NETWORK_PROBE_TARGETS`: comma-separated active network probes, default empty. Format: `name=tcp://host:port` or `name=dns://server:port/query.name`.
-- `NETWORK_PROBE_INTERVAL_SECONDS`: active probe interval, default `10`.
-- `NETWORK_PROBE_TIMEOUT_SECONDS`: per-probe timeout, default `2`.
+- `NETWORK_NETLINK_RECEIVE_DEADLINE_SECONDS`: route-netlink receive deadline used to check shutdown when netlink collection is enabled, default `1`.
+- `NETWORK_PROBE_TARGETS`: comma-separated active network probes for nft failure snapshots, default empty. Used only when nft collection is enabled. Format: `name=tcp://host:port` or `name=dns://server:port/query.name`.
+- `NETWORK_PROBE_INTERVAL_SECONDS`: active probe interval when nft collection is enabled, default `10`.
+- `NETWORK_PROBE_TIMEOUT_SECONDS`: per-probe timeout when nft collection is enabled, default `2`.
 - `NETWORK_FAILURE_SNAPSHOT_INTERVAL_SECONDS`: minimum interval between nft ruleset snapshots while probes keep failing, default `30`.
 
-When `NETWORK_COLLECTION_ENABLED=true`, the exporter logs an initial route-netlink baseline for links, addresses, routes, rules, and neighbors, then watches route-netlink groups for decoded change events. It also runs stateless `nft -a -s list ruleset` on a timer, hashes normalized output, and logs hash changes without dumping the whole ruleset. Full nft ruleset snapshots are chunked and emitted at startup and when active probes first fail, continue failing, or recover. The container image includes the `nft` binary, so the pod does not need a host-mounted userspace tool. The pod must run with `hostNetwork: true` to inspect the host network namespace and needs enough privilege to list nftables, typically `CAP_NET_ADMIN`.
+When `NETWORK_NETLINK_ENABLED=true`, the exporter logs an initial route-netlink baseline for links, addresses, routes, rules, and neighbors, then watches route-netlink groups for decoded change events.
+
+When `NETWORK_NFT_ENABLED=true`, the exporter runs stateless `nft -a -s list ruleset` on a timer, hashes normalized output, and logs hash changes without dumping the whole ruleset. Full nft ruleset snapshots are chunked and emitted at startup and when active probes first fail, continue failing, or recover. The container image includes the `nft` binary, so the pod does not need a host-mounted userspace tool. The pod must run with `hostNetwork: true` to inspect the host network namespace and needs enough privilege to list nftables, typically `CAP_NET_ADMIN`.
 
 Example probe targets:
 
