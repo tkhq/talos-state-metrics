@@ -86,27 +86,33 @@ func (m *nftRulesetMonitor) snapshot(ctx context.Context, logger *slog.Logger, r
 		return nil
 	}
 
-	if text == "" {
-		logger.Info("nft ruleset snapshot",
-			"reason", reason,
-			"sha256", sha,
-			"bytes", len(ruleset),
-			"normalized_bytes", len(normalized),
-			"chunks", 0,
-		)
+	chunks := 0
+	var chunkList []string
+	if text != "" {
+		chunkList = chunkString(text, nftRulesetChunkBytes)
+		chunks = len(chunkList)
+	}
 
+	logger.Info("nft ruleset snapshot",
+		"reason", reason,
+		"sha256", sha,
+		"bytes", len(ruleset),
+		"normalized_bytes", len(normalized),
+		"chunks", chunks,
+	)
+
+	if text == "" {
 		return nil
 	}
 
-	chunks := chunkString(text, nftRulesetChunkBytes)
-	for i, chunk := range chunks {
-		logger.Info("nft ruleset snapshot",
+	for i, chunk := range chunkList {
+		logger.Debug("nft ruleset snapshot chunk",
 			"reason", reason,
 			"sha256", sha,
 			"bytes", len(ruleset),
 			"normalized_bytes", len(normalized),
 			"chunk", i+1,
-			"chunks", len(chunks),
+			"chunks", chunks,
 			"ruleset", chunk,
 		)
 	}

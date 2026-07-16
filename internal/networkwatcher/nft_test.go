@@ -58,7 +58,7 @@ func TestNormalizeRulesetIgnoresCounterValues(t *testing.T) {
 	}
 }
 
-func TestNFTRulesetSnapshotChunksRuleset(t *testing.T) {
+func TestNFTRulesetSnapshotOmitsRulesetAtInfo(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
 	monitor := &nftRulesetMonitor{
@@ -73,11 +73,39 @@ func TestNFTRulesetSnapshotChunksRuleset(t *testing.T) {
 		t.Fatalf("snapshot failed: %v", err)
 	}
 
-	if got := strings.Count(logs.String(), "nft ruleset snapshot"); got != 2 {
-		t.Fatalf("expected two snapshot chunks, got %d logs:\n%s", got, logs.String())
+	if got := strings.Count(logs.String(), "nft ruleset snapshot"); got != 1 {
+		t.Fatalf("expected one snapshot summary, got %d logs:\n%s", got, logs.String())
 	}
 	if !strings.Contains(logs.String(), "reason=probe_failure") {
 		t.Fatalf("expected snapshot reason in logs:\n%s", logs.String())
+	}
+	if strings.Contains(logs.String(), "ruleset=") {
+		t.Fatalf("expected info snapshot log to omit ruleset:\n%s", logs.String())
+	}
+}
+
+func TestNFTRulesetSnapshotChunksRulesetAtDebug(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{
+		Level: slog.LevelDebug,
+	}))
+	monitor := &nftRulesetMonitor{
+		command: "nft",
+		timeout: time.Second,
+		runner: func(context.Context, string, ...string) ([]byte, error) {
+			return []byte(strings.Repeat("x", nftRulesetChunkBytes+1)), nil
+		},
+	}
+
+	if err := monitor.snapshot(context.Background(), logger, "probe_failure"); err != nil {
+		t.Fatalf("snapshot failed: %v", err)
+	}
+
+	if got := strings.Count(logs.String(), "nft ruleset snapshot chunk"); got != 2 {
+		t.Fatalf("expected two debug snapshot chunks, got %d logs:\n%s", got, logs.String())
+	}
+	if !strings.Contains(logs.String(), "ruleset=") {
+		t.Fatalf("expected debug snapshot chunks to include ruleset:\n%s", logs.String())
 	}
 }
 

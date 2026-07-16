@@ -49,7 +49,7 @@ Useful environment variables:
 
 When `NETWORK_NETLINK_ENABLED=true`, the exporter logs an initial route-netlink baseline for links, addresses, routes, rules, and neighbors, then watches route-netlink groups for decoded change events.
 
-When `NETWORK_NFT_ENABLED=true`, the exporter runs stateless `nft -a -s list ruleset` on a timer, hashes normalized output, and logs hash changes without dumping the whole ruleset. Full nft ruleset snapshots are chunked and emitted at startup and when active probes first fail, continue failing, or recover. The container image includes the `nft` binary, so the pod does not need a host-mounted userspace tool. The pod must run with `hostNetwork: true` to inspect the host network namespace and needs enough privilege to list nftables, typically `CAP_NET_ADMIN`.
+When `NETWORK_NFT_ENABLED=true`, the exporter runs stateless `nft -a -s list ruleset` on a timer, hashes normalized output, and logs hash changes without dumping the whole ruleset. Nft ruleset snapshot summaries are emitted at startup and when active probes first fail, continue failing, or recover; full snapshot chunks are logged only at debug level. The container image includes the `nft` binary, so the pod does not need a host-mounted userspace tool. The pod must run with `hostNetwork: true` to inspect the host network namespace and needs enough privilege to list nftables, typically `CAP_NET_ADMIN`.
 
 Example probe targets:
 

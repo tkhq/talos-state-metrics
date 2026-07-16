@@ -3,12 +3,10 @@ package networkwatcher
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net"
+	"sync"
 	"time"
-
-	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -37,34 +35,40 @@ type Watcher struct {
 }
 
 func (w *Watcher) Run(ctx context.Context) error {
-	group, ctx := errgroup.WithContext(ctx)
+	if !w.RouteNetlinkEnabled && !w.NFTRulesetEnabled {
+		<-ctx.Done()
+		return nil
+	}
+
+	var group sync.WaitGroup
 	var nftMonitor *nftRulesetMonitor
 
 	if w.RouteNetlinkEnabled {
-		group.Go(func() error {
+		group.Add(1)
+		go func() {
+			defer group.Done()
 			w.runRouteNetlink(ctx)
-			return nil
-		})
+		}()
 	}
 
 	if w.NFTRulesetEnabled {
 		nftMonitor = newNFTRulesetMonitor(w.nftCommand(), w.nftCommandTimeout())
-		group.Go(func() error {
+		group.Add(1)
+		go func() {
+			defer group.Done()
 			w.runNFTRuleset(ctx, nftMonitor)
-			return nil
-		})
+		}()
 	}
 
 	if w.NFTRulesetEnabled && len(w.ProbeTargets) > 0 {
-		group.Go(func() error {
+		group.Add(1)
+		go func() {
+			defer group.Done()
 			w.runProbes(ctx, nftMonitor)
-			return nil
-		})
+		}()
 	}
 
-	if err := group.Wait(); err != nil {
-		return fmt.Errorf("run network collection: %w", err)
-	}
+	group.Wait()
 
 	return nil
 }
